@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6b4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fizjologia">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="icon" type="image/png" href="ikona-180.png">
+<title>Fizjologia – Pawłowski – quiz</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1f2328; --muted:#6b7078; --line:#dedbd3;
+  --ok:#1f8a4c; --ok-bg:#e3f4e9; --bad:#c0392b; --bad-bg:#fbe5e2; --acc:#2f5fa7; --acc-bg:#e8eef8;
+  --warn:#9a6700; --warn-bg:#fff4d6; --flag:#d35400;
+}
+:root.dark{ --bg:#16181c; --card:#1f2227; --ink:#e6e6e6; --muted:#9aa0a8; --line:#33373e;
+  --ok:#4cc27f; --ok-bg:#163423; --bad:#ff7b6b; --bad-bg:#3a1d1a; --acc:#7aa7ff; --acc-bg:#1c2840;
+  --warn:#f0c15a; --warn-bg:#3a2f12; color-scheme:dark; }
+:root.dark button.primary{color:#0e1420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:18px;margin:0;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.small{padding:6px 10px;font-size:14px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.modes button{text-align:left;padding:14px}
+.modes button b{display:block}
+.modes button span{color:var(--muted);font-size:14px}
+.muted{color:var(--muted)}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:13px}
+.tag{padding:2px 8px;border-radius:999px;background:var(--acc-bg);color:var(--acc)}
+.tag.flag{background:var(--warn-bg);color:var(--flag)}
+.progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:14px}
+.progress>div{height:100%;background:var(--acc);width:0}
+.stem{font-size:19px;font-weight:600;margin:4px 0 14px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-width:2px;line-height:1.4}
+.opt .key{display:inline-block;width:22px;color:var(--muted);font-weight:600}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.picked{border-color:var(--acc);background:var(--acc-bg)}
+.opt[disabled]{cursor:default}
+.why{display:block;font-size:14px;color:var(--muted);margin-top:6px;padding-left:22px}
+.opt.ok .why,.opt.bad .why{color:var(--ink)}
+.feedback{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.verdict{font-weight:700;margin-bottom:6px}
+.verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
+.box{border-radius:10px;padding:10px 12px;margin:10px 0}
+.box.hack{background:var(--acc-bg)}
+.box.warn{background:var(--warn-bg)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.spacer{flex:1}
+.muted{color:var(--muted);font-size:14px}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.lesson ul{padding-left:20px;margin:6px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:10}
+.modal.show{display:flex}
+.modal .card{max-width:720px;width:100%}
+.stats td:nth-child(n+2){text-align:right}
+.hidden{display:none}
+kbd{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fizjologia – prof. Pawłowski · quiz</h1>
+    <button class="small" id="btnTheme" title="Tryb nocny / dzienny (skrót: N)"></button>
+    <button class="small hidden" id="btnHome">⟵ Menu</button>
+  </header>
+
+  <!-- MENU -->
+  <section id="menu">
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <span>Zakres:</span>
+        <label><input type="radio" name="zakres" value="rdzen"> <b>Rdzeń</b> <span class="muted" id="nRdzen"></span></label>
+        <label><input type="radio" name="zakres" value="pelny"> <b>Pełny</b> <span class="muted" id="nPelny"></span></label>
+      </div>
+      <div class="muted" style="font-size:14px;margin:4px 0 12px">Rdzeń: pytania z prawdziwych egzaminów i o fakty mocno podkreślane na wykładach – zacznij od niego. Pełny: dochodzą fakty poboczne.</div>
+      <div class="modes">
+        <button data-mode="all"><b>Wszystkie pytania</b><span>losowa kolejność, wyjaśnienie po każdym</span></button>
+        <button data-mode="flag"><b>Oflagowane <span id="nFlag"></span></b><span>tylko te, które sprawiały problem</span></button>
+        <button data-mode="egz"><b>Tylko z egzaminów</b><span>pytania, które naprawdę padły (R)</span></button>
+        <button data-mode="mock"><b>Egzamin próbny</b><span>40 pytań, ok. 4 z każdego wykładu, wynik na końcu</span></button>
+      </div>
+      <div class="row">
+        <span>Wykład:</span>
+        <select id="selWyk"></select>
+        <button data-mode="wyk">Ćwicz ten wykład</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>Postęp</b>
+      <table class="stats" id="stats"></table>
+      <div class="row">
+        <button class="small" id="btnExport">Eksportuj postęp</button>
+        <button class="small" id="btnImport">Importuj postęp</button>
+        <input type="file" id="fileImport" accept=".json" class="hidden">
+        <span class="spacer"></span>
+        <button class="small" id="btnReset">Wyzeruj postęp</button>
+      </div>
+      <p class="muted">Postęp zapisuje się w tej przeglądarce. Skróty: <kbd>1</kbd>–<kbd>4</kbd> odpowiedź, <kbd>Enter</kbd> dalej, <kbd>L</kbd> lekcja, <kbd>N</kbd> tryb nocny.</p>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="hidden">
+    <div class="progress"><div id="bar"></div></div>
+    <div class="card">
+      <div class="tags" id="tags"></div>
+      <div class="stem" id="stem"></div>
+      <div id="opts"></div>
+      <div id="fb" class="feedback hidden"></div>
+      <div class="row">
+        <button id="btnBack" class="hidden">⟵ Wstecz</button>
+        <span class="muted" id="counter"></span>
+        <span class="spacer"></span>
+        <button id="btnLesson" class="hidden">Lekcja</button>
+        <button id="btnNext" class="primary hidden">Dalej ⟶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="summary" class="hidden"></section>
+</div>
+
+<div class="modal" id="modal"><div class="card lesson" id="modalBody"></div></div>
+
+<script src="dane/pytania.js"></script>
+<script>
+"use strict";
+const P = window.PYTANIA || [], L = window.LEKCJE || {};
+const BY_ID = Object.fromEntries(P.map(q => [q.id, q]));
+const KEY = "fizjo_postep_v1";
+const $ = s => document.querySelector(s);
+
+/* ---------- tryb nocny ---------- */
+const THEME_KEY = "fizjo_motyw";
+function applyTheme(dark){
+  document.documentElement.classList.toggle("dark", dark);
+  $("#btnTheme").textContent = dark ? "☀ Tryb dzienny" : "☾ Tryb nocny";
+}
+function toggleTheme(){
+  const dark = !document.documentElement.classList.contains("dark");
+  localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); applyTheme(dark);
+}
+(function(){
+  const saved = localStorage.getItem(THEME_KEY);
+  applyTheme(saved ? saved==="dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+})();
+$("#btnTheme").onclick = toggleTheme;
+
+/* ---------- postęp ---------- */
+let st = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {v:1,q:{}}; }catch(e){ return {v:1,q:{}}; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(st)); }
+function rec(id){ return st.q[id] || (st.q[id] = {n:0, ok:0, streak:0, flag:false}); }
+function mark(id, good){
+  const r = rec(id); r.n++; r.last = Date.now();
+  if(good){ r.ok++; r.streak++; if(r.flag && r.streak >= 2) r.flag = false; }
+  else { r.streak = 0; r.flag = true; }
+  save();
+}
+
+/* ---------- pomocnicze ---------- */
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function inl(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/g, "$1<i>$2</i>"); }
+function md(src){
+  const lines = src.split("\n"); let html = "", i = 0;
+  while(i < lines.length){
+    const ln = lines[i];
+    if(/^\s*\|/.test(ln)){
+      const rows = [];
+      while(i < lines.length && /^\s*\|/.test(lines[i])){ rows.push(lines[i]); i++; }
+      html += "<table>" + rows.filter(r => !/^\s*\|[\s\-:|]+\|\s*$/.test(r)).map((r,k) => {
+        const cells = r.trim().replace(/^\||\|$/g,"").split("|");
+        const t = k===0 ? "th" : "td";
+        return "<tr>" + cells.map(c => `<${t}>${inl(c.trim())}</${t}>`).join("") + "</tr>";
+      }).join("") + "</table>";
+      continue;
+    }
+    if(/^\s*-\s/.test(ln)){
+      let depth = -1;
+      while(i < lines.length && /^\s*-\s/.test(lines[i])){
+        const d = Math.floor(lines[i].match(/^\s*/)[0].length / 2);
+        while(depth < d){ html += "<ul>"; depth++; }
+        while(depth > d){ html += "</ul>"; depth--; }
+        html += "<li>" + inl(lines[i].replace(/^\s*-\s/, "")) + "</li>"; i++;
+      }
+      while(depth >= 0){ html += "</ul>"; depth--; }
+      continue;
+    }
+    if(ln.trim()) html += "<p>" + inl(ln) + "</p>";
+    i++;
+  }
+  return html;
+}
+
+/* ---------- zakres: rdzeń / pełny ---------- */
+const ZAKRES_KEY = "fizjo_zakres";
+let zakres = localStorage.getItem(ZAKRES_KEY) === "pelny" ? "pelny" : "rdzen";
+const inScope = q => zakres === "pelny" || q.rdzen !== false;
+document.querySelectorAll('input[name="zakres"]').forEach(r => {
+  r.checked = r.value === zakres;
+  r.onchange = () => { zakres = r.value; localStorage.setItem(ZAKRES_KEY, zakres); renderMenu(); };
+});
+$("#nRdzen").textContent = `(${P.filter(q => q.rdzen !== false).length} pytań)`;
+$("#nPelny").textContent = `(${P.length} pytań)`;
+
+/* ---------- menu ---------- */
+const wyklady = [...new Set(P.map(q => q.wyklad))].sort((a,b)=>a-b);
+$("#selWyk").innerHTML = wyklady.map(w => `<option value="${w}">Wykład ${w}</option>`).join("");
+function renderMenu(){
+  show("menu");
+  const nf = P.filter(q => rec(q.id).flag).length;
+  $("#nFlag").textContent = nf ? `(${nf})` : "(0)";
+  let rows = "<tr><th>Wykład</th><th>Pytań</th><th>Przerobione</th><th>Skuteczność</th><th>Oflagowane</th></tr>";
+  for(const w of wyklady){
+    const qs = P.filter(q => q.wyklad === w && inScope(q));
+    const done = qs.filter(q => rec(q.id).n > 0).length;
+    const n = qs.reduce((s,q)=>s+rec(q.id).n,0), ok = qs.reduce((s,q)=>s+rec(q.id).ok,0);
+    rows += `<tr><td>W${w}</td><td>${qs.length}</td><td>${done}</td><td>${n?Math.round(100*ok/n)+"%":"–"}</td><td>${qs.filter(q=>rec(q.id).flag).length}</td></tr>`;
+  }
+  $("#stats").innerHTML = rows;
+}
+function show(id){
+  for(const s of ["menu","quiz","summary"]) $("#"+s).classList.toggle("hidden", s!==id);
+  $("#btnHome").classList.toggle("hidden", id==="menu");
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => start(b.dataset.mode));
+$("#btnHome").onclick = () => { if(sess && sess.mode==="mock" && sess.i < sess.queue.length && !confirm("Przerwać egzamin próbny?")) return; renderMenu(); };
+
+/* ---------- sesja ---------- */
+let sess = null;
+/* egzamin próbny: prowadzący rozkłada pytania równomiernie po materiale → po 4 z każdego wykładu (40) */
+function pickMock(){
+  const out = [], used = new Set(), PER = Math.max(1, Math.round(40 / wyklady.length));
+  const takeFrom = (pool, n) => {
+    let k = 0;
+    for(const q of shuffle(pool)){
+      if(k >= n) break;
+      if(used.has(q.id) || (q.para && used.has(q.para))) continue;
+      out.push(q.id); used.add(q.id); k++;
+    }
+  };
+  for(const w of wyklady) takeFrom(P.filter(q => q.wyklad === w && inScope(q)), PER);
+  if(out.length < 40) takeFrom(P.filter(inScope), 40 - out.length);
+  return shuffle(out);
+}
+/* pytania o ten sam fakt (para) nie mogą stać blisko siebie – min. 8 pozycji odstępu */
+function spreadPairs(ids){
+  // zachłannie: z potasowanej puli bierz pierwsze pytanie, którego para nie była w ostatnich GAP
+  const pool = ids.slice(), out = [], GAP = 8;
+  const partner = id => { const q = BY_ID[id]; return q && q.para ? q.para : null; };
+  const clash = (a,b) => partner(a)===b || partner(b)===a;
+  while(pool.length){
+    const recent = out.slice(-GAP);
+    let k = pool.findIndex(id => !recent.some(b => clash(id,b)));
+    if(k<0) k = 0; // zostały tylko pary – nie da się uniknąć
+    out.push(pool.splice(k,1)[0]);
+  }
+  return out;
+}
+function start(mode){  let ids;
+  if(mode==="all") ids = P.filter(inScope).map(q=>q.id);
+  else if(mode==="flag") ids = P.filter(q=>rec(q.id).flag).map(q=>q.id);
+  else if(mode==="egz") ids = P.filter(q=>q.poziom==="R").map(q=>q.id);
+  else if(mode==="wyk"){ const w = +$("#selWyk").value; ids = P.filter(q=>q.wyklad===w && inScope(q)).map(q=>q.id); }
+  else if(mode==="mock") ids = pickMock();
+  if(!ids.length){ alert(mode==="flag" ? "Brak oflagowanych pytań – świetnie!" : "Brak pytań w tym trybie."); return; }
+  sess = { mode, queue: mode==="mock" ? ids : spreadPairs(shuffle(ids)), i:0, good:0, answered:0, wrong:[], answers:[], log:[] };
+  show("quiz"); renderQ();
+}
+function renderQ(){
+  const id = sess.queue[sess.i], q = BY_ID[id];
+  const log = sess.log[sess.i]; // już odpowiedziane – podgląd po „Wstecz”
+  sess.cur = { q, order: log ? log.order : shuffle(q.opcje.map((o,k)=>k)), done:false };
+  const r = rec(id);
+  $("#bar").style.width = (100*sess.i/sess.queue.length) + "%";
+  $("#counter").textContent = `${sess.i+1} / ${sess.queue.length}`;
+  const lvl = {R:"z egzaminu", N:"ćwiczeniowe", S:"szczegół"}[q.poziom] || q.poziom;
+  $("#tags").innerHTML = `<span class="tag">Wykład ${q.wyklad}</span><span class="tag">${lvl}</span>` + (r.flag ? `<span class="tag flag">⚑ oflagowane</span>` : "");
+  $("#stem").innerHTML = inl(q.pytanie);
+  $("#opts").innerHTML = sess.cur.order.map((k,pos) =>
+    `<button class="opt" data-k="${k}"><span class="key">${"ABCD"[pos]}</span>${inl(q.opcje[k].t)}<span class="why hidden"></span></button>`).join("");
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.k));
+  $("#fb").classList.add("hidden"); $("#btnNext").classList.add("hidden"); $("#btnLesson").classList.add("hidden");
+  $("#btnBack").classList.toggle("hidden", sess.i === 0);
+  if(log){ sess.cur.done = true; showResult(log.k, true); }
+  window.scrollTo(0,0);
+}
+function answer(k){
+  if(sess.cur.done) return;
+  sess.cur.done = true;
+  const q = sess.cur.q, good = q.opcje[k].ok;
+  sess.answered++; if(good) sess.good++; else sess.wrong.push(q.id);
+  sess.answers.push({id:q.id, k, good});
+  sess.log[sess.i] = {order: sess.cur.order, k};
+  mark(q.id, good);
+  showResult(k, false);
+}
+function back(){
+  if(!sess || sess.i === 0) return;
+  sess.i--; renderQ();
+}
+function showResult(k, review){
+  const q = sess.cur.q, good = q.opcje[k].ok;
+  const btns = [...document.querySelectorAll(".opt")];
+  btns.forEach(b => b.disabled = true);
+  if(sess.mode === "mock"){
+    btns.find(b => +b.dataset.k===k).classList.add("picked");
+    $("#btnNext").classList.remove("hidden");
+    $("#btnNext").textContent = sess.i+1 < sess.queue.length ? "Dalej ⟶" : "Zakończ i pokaż wynik";
+    return;
+  }
+  btns.forEach(b => {
+    const kk = +b.dataset.k, o = q.opcje[kk];
+    if(o.ok) b.classList.add("ok");
+    if(kk===k && !good) b.classList.add("bad");
+    if(!o.ok && o.dlaczego){ const w = b.querySelector(".why"); w.innerHTML = "✗ " + inl(o.dlaczego); w.classList.remove("hidden"); }
+  });
+  if(!good && !review){ // wraca po 3–4 pytaniach
+    const pos = Math.min(sess.queue.length, sess.i + 1 + 3 + Math.floor(Math.random()*2));
+    sess.queue.splice(pos, 0, q.id);
+  }
+  const fb = $("#fb");
+  fb.innerHTML =
+    `<div class="verdict ${good?"ok":"bad"}">${review ? (good ? "Twoja odpowiedź: dobrze" : "Twoja odpowiedź: źle") : (good ? "Dobrze!" : "Źle – to pytanie wróci za 3–4 pytania.")}</div>` +
+    `<div>${inl(q.wyjasnienie)}</div>` +
+    (q.uwagi||[]).map(u => `<div class="box warn">${inl(u)}</div>`).join("") +
+    (q.hack ? `<div class="box hack">💡 <b>Hack:</b> ${inl(q.hack)}</div>` : "");
+  fb.classList.remove("hidden");
+  $("#btnNext").classList.remove("hidden"); $("#btnNext").textContent = "Dalej ⟶";
+  if(q.lekcja && L[q.lekcja]) $("#btnLesson").classList.remove("hidden");
+  $("#btnNext").focus();
+}
+function next(){
+  sess.i++;
+  if(sess.i >= sess.queue.length) return summary();
+  renderQ();
+}
+$("#btnNext").onclick = next;
+$("#btnBack").onclick = back;
+$("#btnLesson").onclick = () => openLesson(sess.cur.q.lekcja);
+
+function summary(){
+  show("summary");
+  const pct = sess.answered ? Math.round(100*sess.good/sess.answered) : 0;
+  let h = `<div class="card"><h2 style="margin-top:0">${sess.mode==="mock" ? "Wynik egzaminu próbnego" : "Koniec serii"}</h2>
+    <p style="font-size:22px"><b>${sess.good} / ${sess.answered}</b> (${pct}%)</p>`;
+  if(sess.mode==="mock"){
+    h += `<p class="muted">Poniżej wszystkie pytania z odpowiedziami. Błędne zostały oflagowane.</p>`;
+    for(const a of sess.answers){
+      const q = BY_ID[a.id], okOpt = q.opcje.find(o=>o.ok), mine = q.opcje[a.k];
+      h += `<div class="box ${a.good?"hack":"warn"}"><b>${a.good?"✔":"✗"} ${inl(q.pytanie)}</b><br>`+
+        (a.good ? "" : `Twoja: ${inl(mine.t)} – <i>${inl(mine.dlaczego)}</i><br>`) +
+        `Poprawna: <b>${inl(okOpt.t)}</b><br><span class="muted">${inl(q.wyjasnienie)}</span>` +
+        (q.lekcja && L[q.lekcja] ? ` <button class="small" data-les="${q.lekcja}">Lekcja</button>` : "") + `</div>`;
+    }
+  } else if(sess.wrong.length){
+    h += `<p>Błędy w tej serii: ${[...new Set(sess.wrong)].length}. Są oflagowane – możesz je powtórzyć w trybie „Oflagowane”.</p>`;
+  }
+  h += `<div class="row"><button class="primary" id="btnMenu2">Menu</button><button id="btnAgain">Jeszcze raz ten tryb</button></div></div>`;
+  $("#summary").innerHTML = h;
+  $("#btnMenu2").onclick = renderMenu;
+  const m = sess.mode; $("#btnAgain").onclick = () => start(m);
+  document.querySelectorAll("[data-les]").forEach(b => b.onclick = () => openLesson(b.dataset.les));
+}
+
+/* ---------- lekcje ---------- */
+function openLesson(id){
+  const l = L[id]; if(!l) return;
+  $("#modalBody").innerHTML = `<div class="row" style="margin-top:0"><h2 style="margin:0;flex:1">${esc(l.tytul)}</h2><button class="small" id="btnClose">Zamknij ✕</button></div>` + md(l.md);
+  $("#modal").classList.add("show");
+  $("#btnClose").onclick = closeLesson;
+}
+function closeLesson(){ $("#modal").classList.remove("show"); }
+$("#modal").onclick = e => { if(e.target.id==="modal") closeLesson(); };
+
+/* ---------- klawiatura ---------- */
+document.addEventListener("keydown", e => {
+  if(e.key.toLowerCase()==="n" && !e.ctrlKey && !e.altKey && !e.metaKey){ toggleTheme(); return; }
+  if($("#modal").classList.contains("show")){ if(e.key==="Escape"||e.key.toLowerCase()==="l") closeLesson(); return; }
+  if($("#quiz").classList.contains("hidden") || !sess) return;
+  if(e.key==="ArrowLeft" || e.key==="Backspace"){ e.preventDefault(); back(); return; }
+  if(/^[1-4]$/.test(e.key) && !sess.cur.done){ const b = document.querySelectorAll(".opt")[+e.key-1]; if(b) b.click(); }
+  else if(e.key==="Enter" && sess.cur.done){ e.preventDefault(); next(); }
+  else if(e.key.toLowerCase()==="l" && sess.cur.done && sess.mode!=="mock") $("#btnLesson").click();
+});
+
+/* ---------- eksport / import ---------- */
+$("#btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify(st, null, 1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "fizjo_postep_" + new Date().toISOString().slice(0,10) + ".json"; a.click();
+};
+$("#btnImport").onclick = () => $("#fileImport").click();
+$("#fileImport").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(t => { const d = JSON.parse(t); if(!d || !d.q) throw 0; st = d; save(); renderMenu(); alert("Zaimportowano postęp."); })
+    .catch(() => alert("To nie jest poprawny plik postępu."));
+  e.target.value = "";
+};
+$("#btnReset").onclick = () => { if(confirm("Na pewno wyzerować cały postęp?")){ st = {v:1,q:{}}; save(); renderMenu(); } };
+
+renderMenu();
+
+/* praca offline (iPhone / GitHub Pages) – tylko przez http(s), nie z pliku */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
