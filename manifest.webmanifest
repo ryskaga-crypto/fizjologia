@@ -1,0 +1,14 @@
+{
+  "name": "Fizjologia – quiz egzaminacyjny",
+  "short_name": "Fizjologia",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#2f6b4f",
+  "icons": [
+    { "src": "ikona-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
